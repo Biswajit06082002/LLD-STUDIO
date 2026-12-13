@@ -151,6 +151,7 @@ export class DiagramStore {
     };
     fn(next);
     next.updatedAt = Date.now();
+    if (record) delete next.example; // a real edit makes the example the user's own design
     this._diagrams.update((all) => all.map((d) => (d.id === next.id ? next : d)));
   }
 
@@ -179,6 +180,8 @@ export class DiagramStore {
   private replaceActive(d: Diagram) {
     const keepViewport = this.diagram().viewport;
     d.viewport = keepViewport;
+    d.updatedAt = Date.now(); // undo is a new change as far as sync is concerned
+    delete d.example;
     this._diagrams.update((all) => all.map((x) => (x.id === d.id ? d : x)));
     this.lastCoalesce = null;
     const s = this.selection();
@@ -215,7 +218,41 @@ export class DiagramStore {
   }
 
   renameDiagram(name: string) {
-    this.update((d) => (d.name = name), { record: false });
+    this.update(
+      (d) => {
+        d.name = name;
+        delete d.example;
+      },
+      { record: false },
+    );
+  }
+
+  /**
+   * Apply changes that came from the server (cloud sync). Does not touch undo
+   * history unless the open design itself was replaced.
+   */
+  applyRemote(upserts: Diagram[], removeIds: string[]) {
+    if (!upserts.length && !removeIds.length) return;
+    const remove = new Set(removeIds);
+    const incoming = new Map(upserts.map((d) => [d.id, this.normalize(d)]));
+    const activeChanged = incoming.has(this._activeId()) || remove.has(this._activeId());
+
+    const next = this._diagrams()
+      .filter((d) => !remove.has(d.id))
+      .map((d) => {
+        const r = incoming.get(d.id);
+        if (r) incoming.delete(d.id);
+        return r ?? d;
+      });
+    next.push(...incoming.values());
+    if (!next.length) next.push(emptyDiagram('Untitled Design'));
+    this._diagrams.set(next);
+
+    if (!next.some((d) => d.id === this._activeId())) this._activeId.set(next[0].id);
+    if (activeChanged) {
+      this.selection.set(null);
+      this.resetHistory();
+    }
   }
 
   deleteDiagram(id: string) {
@@ -232,6 +269,7 @@ export class DiagramStore {
   duplicateDiagram() {
     const copy = JSON.parse(JSON.stringify(this.diagram())) as Diagram;
     copy.name = copy.name + ' (copy)';
+    delete copy.example;
     this.addDiagram(copy);
   }
 

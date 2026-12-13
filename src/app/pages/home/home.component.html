@@ -1,0 +1,178 @@
+<header class="nav">
+  <a class="brand" routerLink="/">
+    <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+      <rect x="2" y="3" width="9" height="8" rx="2" fill="#818cf8" />
+      <rect x="13" y="13" width="9" height="8" rx="2" fill="#34d399" />
+      <path d="M6.5 11v5.5H13" fill="none" stroke="#cbd5e1" stroke-width="1.6" />
+    </svg>
+    <span>LLD <b>Studio</b></span>
+  </a>
+  <nav class="links">
+    <a href="#features">Features</a>
+    <a href="#problems">Practice problems</a>
+  </nav>
+  <div class="nav-right">
+    <app-account />
+    <a class="btn primary small" routerLink="/app">Open editor</a>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="hero-text">
+      <p class="eyebrow">Low Level Design practice</p>
+      <h1>Design it, change it, <span class="grad">nail the interview.</span></h1>
+      <p class="lead">
+        A UML class-diagram playground for LLD practice. Add classes, fields and methods, draw the
+        right relationships, and rearrange everything in seconds, with no messy eraser marks.
+      </p>
+      <div class="cta">
+        <a class="btn primary" routerLink="/app" [queryParams]="{ new: 1 }">Start a new design</a>
+        <a class="btn ghost" routerLink="/app" [queryParams]="{ example: 1 }">Open the Parking Lot example</a>
+      </div>
+      <p class="fine">
+        Free. No account needed. Sign in with Google to keep your designs on every device.
+      </p>
+    </div>
+
+    <figure class="hero-art" aria-label="Example class diagram">
+      <svg viewBox="0 0 440 320" role="img">
+        <defs>
+          <marker id="h-tri" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" orient="auto">
+            <path d="M1 1 L11 6 L1 11 Z" fill="#0f172a" stroke="#94a3b8" stroke-width="1.2" />
+          </marker>
+          <marker id="h-dia" viewBox="0 0 16 10" refX="1" refY="5" markerWidth="16" markerHeight="10" orient="auto">
+            <path d="M1 5 L8 1 L15 5 L8 9 Z" fill="#94a3b8" />
+          </marker>
+        </defs>
+        <!-- edges -->
+        <path d="M150 92 H262" stroke="#94a3b8" stroke-width="1.5" marker-start="url(#h-dia)" />
+        <path d="M330 136 V196" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#h-tri)" />
+        <path d="M86 150 V198" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#h-tri)" />
+        <text x="196" y="84" class="mult">1..*</text>
+
+        <!-- ParkingLot -->
+        <g transform="translate(20 40)">
+          <rect width="130" height="110" rx="8" class="card" />
+          <rect width="130" height="28" rx="8" class="head" />
+          <text x="65" y="19" class="title">ParkingLot</text>
+          <text x="10" y="48" class="m">- floors: List</text>
+          <text x="10" y="64" class="m">- gates: List</text>
+          <line x1="0" x2="130" y1="74" y2="74" class="sep" />
+          <text x="10" y="92" class="m meth">+ park(v): Ticket</text>
+        </g>
+        <!-- Floor -->
+        <g transform="translate(262 50)">
+          <rect width="150" height="86" rx="8" class="card" />
+          <rect width="150" height="28" rx="8" class="head" />
+          <text x="75" y="19" class="title">Floor</text>
+          <text x="10" y="48" class="m">- spots: Spot[]</text>
+          <line x1="0" x2="150" y1="58" y2="58" class="sep" />
+          <text x="10" y="76" class="m meth">+ freeSpot(): Spot</text>
+        </g>
+        <!-- IPricing -->
+        <g transform="translate(262 198)">
+          <rect width="150" height="72" rx="8" class="card iface" />
+          <rect width="150" height="34" rx="8" class="head iface" />
+          <text x="75" y="14" class="stereo">«interface»</text>
+          <text x="75" y="27" class="title">IPricing</text>
+          <text x="10" y="56" class="m meth">+ fee(t): Money</text>
+        </g>
+        <!-- Vehicle -->
+        <g transform="translate(20 198)">
+          <rect width="130" height="72" rx="8" class="card abs" />
+          <rect width="130" height="34" rx="8" class="head abs" />
+          <text x="65" y="14" class="stereo">«abstract»</text>
+          <text x="65" y="27" class="title italic">Vehicle</text>
+          <text x="10" y="56" class="m">- plate: String</text>
+        </g>
+      </svg>
+    </figure>
+  </section>
+
+  @if (designs().length) {
+    <section class="mine" aria-labelledby="mine-h">
+      <div class="section-head">
+        <h2 id="mine-h">Continue where you left off</h2>
+        <span class="sync-state">
+          @switch (sync.state()) {
+            @case ('synced') { ☁ Saved to your account }
+            @case ('syncing') { ☁ Syncing… }
+            @case ('offline') { Offline: saved on this device }
+            @case ('error') { Sync problem: saved on this device }
+            @default { Saved on this device }
+          }
+        </span>
+      </div>
+      <div class="design-grid">
+        @for (d of designs(); track d.id) {
+          <a class="design-card" routerLink="/app" [queryParams]="{ d: d.id }">
+            <span class="dc-name">{{ d.name }}</span>
+            <span class="dc-meta">{{ d.nodes.length }} classes · {{ d.relations.length }} links</span>
+            <span class="dc-time">Edited {{ ago(d.updatedAt) }}</span>
+          </a>
+        }
+        <a class="design-card new" routerLink="/app" [queryParams]="{ new: 1 }">
+          <span class="plus">＋</span>
+          <span>New design</span>
+        </a>
+      </div>
+    </section>
+  }
+
+  <section id="features" class="features" aria-labelledby="feat-h">
+    <h2 id="feat-h">Everything you need to practise LLD</h2>
+    <p class="sub">Built for the way LLD interviews actually go: requirements, entities, relationships, then code.</p>
+    <div class="feature-grid">
+      @for (f of features; track f.title) {
+        <article class="feature">
+          <span class="f-icon" aria-hidden="true">{{ f.icon }}</span>
+          <h3>{{ f.title }}</h3>
+          <p>{{ f.text }}</p>
+        </article>
+      }
+    </div>
+  </section>
+
+  <section class="steps" aria-labelledby="steps-h">
+    <h2 id="steps-h">How a practice session goes</h2>
+    <ol>
+      <li>
+        <b>Write the requirements</b>
+        <span>Note the use cases and constraints in the design's notes panel before you draw.</span>
+      </li>
+      <li>
+        <b>Find the entities</b>
+        <span>Add classes, interfaces and enums. Type <code>- name: String</code> or <code>+ park(v: Vehicle): Ticket</code>.</span>
+      </li>
+      <li>
+        <b>Connect them</b>
+        <span>Drag between classes and pick the relationship. Fix mistakes with undo, not an eraser.</span>
+      </li>
+      <li>
+        <b>Check the code</b>
+        <span>Switch to the Code tab and see whether your design turns into sensible classes.</span>
+      </li>
+    </ol>
+  </section>
+
+  <section id="problems" class="problems" aria-labelledby="prob-h">
+    <h2 id="prob-h">Pick a classic problem</h2>
+    <p class="sub">Each one opens a blank, named design so you can start straight away.</p>
+    <div class="chips">
+      @for (p of problems; track p) {
+        <a class="chip" routerLink="/app" [queryParams]="{ new: p }">{{ p }}</a>
+      }
+    </div>
+  </section>
+
+  <section class="final-cta">
+    <h2>Ready to design?</h2>
+    <a class="btn primary" routerLink="/app" [queryParams]="{ new: 1 }">Open a blank canvas</a>
+  </section>
+</main>
+
+<footer class="foot">
+  <span>© {{ year }} LLD Studio</span>
+  <span>Made for people preparing for system design interviews.</span>
+</footer>

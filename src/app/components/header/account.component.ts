@@ -1,6 +1,7 @@
 import { Component, ElementRef, effect, inject, signal, viewChild } from '@angular/core';
 import { AuthService } from '../../services/auth.service';
 import { UiService } from '../../services/ui.service';
+import { CloudSyncService } from '../../services/cloud-sync.service';
 
 /** Header account button: "Sign in" when signed out, avatar + menu when signed in. */
 @Component({
@@ -39,13 +40,21 @@ import { UiService } from '../../services/ui.service';
             <div class="name">{{ u.name || 'Signed in' }}</div>
             <div class="email">{{ u.email }}</div>
           </div>
-          <p class="note">Your designs are saved on this device. Cloud sync across devices is coming next.</p>
+          <p class="note">
+            @switch (sync.state()) {
+              @case ('synced') { ☁ Your designs are saved to your account and sync across your devices. }
+              @case ('syncing') { ☁ Syncing your designs… }
+              @case ('offline') { You're offline. Changes are saved on this device and will sync when you're back online. }
+              @case ('error') { Couldn't reach the server. Changes are safe on this device; we'll retry. }
+              @default { Your designs will sync to your account. }
+            }
+          </p>
           <button class="signout" [disabled]="auth.busy()" (click)="signOut()">Sign out</button>
         } @else {
           <div class="title">Sign in to LLD Studio</div>
           <p class="note">
-            Optional. Everything works without an account; signing in will let your designs follow you
-            between phone and laptop.
+            Optional. Everything works without an account; sign in to save your designs to your account
+            and open them on any device.
           </p>
           @switch (auth.status()) {
             @case ('unavailable') {
@@ -102,6 +111,7 @@ import { UiService } from '../../services/ui.service';
 export class AccountComponent {
   protected readonly auth = inject(AuthService);
   protected readonly ui = inject(UiService);
+  protected readonly sync = inject(CloudSyncService);
   protected readonly open = signal(false);
   protected readonly imgFailed = signal(false);
   private readonly gbtn = viewChild<ElementRef<HTMLElement>>('gbtn');

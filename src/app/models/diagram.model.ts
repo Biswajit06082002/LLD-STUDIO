@@ -59,6 +59,8 @@ export interface Diagram {
   notes: string;
   viewport: Viewport;
   updatedAt: number;
+  /** Set on the built-in example until the user edits it; untouched examples aren't synced. */
+  example?: boolean;
 }
 
 export type Selection =

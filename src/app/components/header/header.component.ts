@@ -4,12 +4,13 @@ import { ExportService } from '../../services/export.service';
 import { UiService } from '../../services/ui.service';
 import { TimerComponent } from './timer.component';
 import { AccountComponent } from './account.component';
+import { RouterLink } from '@angular/router';
 
 export type AppTab = 'diagram' | 'code';
 
 @Component({
   selector: 'app-header',
-  imports: [TimerComponent, AccountComponent],
+  imports: [TimerComponent, AccountComponent, RouterLink],
   templateUrl: './header.component.html',
   styleUrl: './header.component.scss',
 })

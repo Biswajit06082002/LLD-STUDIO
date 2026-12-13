@@ -28,6 +28,7 @@ function rel(type: RelationType, s: ClassNode, t: ClassNode, sourceMult = '', ta
 /** A small Parking Lot example so first-time users see how things work. */
 export function sampleDiagram(): Diagram {
   const d = emptyDiagram('Parking Lot (example)');
+  d.example = true;
   const lot = node('ParkingLot', 'class', 80, 60, ['- static instance: ParkingLot', '- name: String'], [
     '+ static getInstance(): ParkingLot',
     '+ park(vehicle: Vehicle): Ticket',
