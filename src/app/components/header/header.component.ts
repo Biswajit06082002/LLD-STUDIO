@@ -3,12 +3,13 @@ import { DiagramStore } from '../../services/diagram-store.service';
 import { ExportService } from '../../services/export.service';
 import { UiService } from '../../services/ui.service';
 import { TimerComponent } from './timer.component';
+import { AccountComponent } from './account.component';
 
 export type AppTab = 'diagram' | 'code';
 
 @Component({
   selector: 'app-header',
-  imports: [TimerComponent],
+  imports: [TimerComponent, AccountComponent],
   templateUrl: './header.component.html',
   styleUrl: './header.component.scss',
 })
