@@ -1,4 +1,5 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, PLATFORM_ID, inject, signal } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
 
 export interface AuthUser {
   id: string;
@@ -49,7 +50,8 @@ export class AuthService {
   private initializedFor?: string;
 
   constructor() {
-    void this.refresh();
+    // Nothing to check while prerendering pages at build time.
+    if (isPlatformBrowser(inject(PLATFORM_ID))) void this.refresh();
   }
 
   /** Ask the API who we are. */
@@ -110,6 +112,27 @@ export class AuthService {
     this.user.set(null);
     this.status.set('signed-out');
     this.busy.set(false);
+  }
+
+  /** Permanently delete the account and its cloud designs. Designs on this device stay. */
+  async deleteAccount(): Promise<boolean> {
+    this.busy.set(true);
+    this.error.set(null);
+    try {
+      const id = this.user()?.id;
+      const res = await fetch('/api/auth/me', { method: 'DELETE' });
+      if (!res.ok && res.status !== 401) throw new Error(`Could not delete account (${res.status})`);
+      if (id) localStorage.removeItem(`lld-studio:sync:${id}`);
+      window.google?.accounts.id.disableAutoSelect();
+      this.user.set(null);
+      this.status.set('signed-out');
+      return true;
+    } catch (e) {
+      this.error.set(e instanceof Error ? e.message : 'Could not delete account');
+      return false;
+    } finally {
+      this.busy.set(false);
+    }
   }
 
   private async signInWithCredential(credential: string): Promise<void> {

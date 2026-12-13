@@ -1,0 +1,59 @@
+:host {
+  display: block;
+  height: 100dvh;
+  overflow-y: auto;
+  background: #0b1120;
+  color: #cbd5e1;
+  line-height: 1.65;
+  font-size: 15px;
+}
+main {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 48px 24px 72px;
+}
+h1 {
+  color: #f8fafc;
+  font-size: clamp(28px, 4vw, 38px);
+  margin: 0 0 4px;
+}
+h2 {
+  color: #f1f5f9;
+  font-size: 19px;
+  margin: 32px 0 8px;
+}
+.meta {
+  color: #64748b;
+  margin: 0 0 24px;
+  font-size: 13.5px;
+}
+a {
+  color: #a5b4fc;
+}
+b {
+  color: #e2e8f0;
+}
+ul {
+  padding-left: 20px;
+}
+li {
+  margin: 4px 0;
+}
+code {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 0.88em;
+  background: #1e293b;
+  color: #c7d2fe;
+  padding: 1px 5px;
+  border-radius: 5px;
+}
+.other {
+  margin-top: 36px;
+  padding-top: 16px;
+  border-top: 1px solid #1e293b;
+}
+@media (max-width: 640px) {
+  main {
+    padding: 32px 18px 56px;
+  }
+}

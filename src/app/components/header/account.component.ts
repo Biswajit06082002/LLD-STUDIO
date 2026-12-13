@@ -1,4 +1,5 @@
 import { Component, ElementRef, effect, inject, signal, viewChild } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
 import { UiService } from '../../services/ui.service';
 import { CloudSyncService } from '../../services/cloud-sync.service';
@@ -6,6 +7,9 @@ import { CloudSyncService } from '../../services/cloud-sync.service';
 /** Header account button: "Sign in" when signed out, avatar + menu when signed in. */
 @Component({
   selector: 'app-account',
+  imports: [RouterLink],
+  // Depends on sign-in state and screen size, which only the browser knows: render it client-side.
+  host: { ngSkipHydration: 'true' },
   template: `
     @let u = auth.user();
     <button
@@ -50,6 +54,10 @@ import { CloudSyncService } from '../../services/cloud-sync.service';
             }
           </p>
           <button class="signout" [disabled]="auth.busy()" (click)="signOut()">Sign out</button>
+          <button class="delete" [disabled]="auth.busy()" (click)="deleteAccount()">Delete account and cloud data</button>
+          @if (auth.error(); as e) {
+            <p class="warn">{{ e }}</p>
+          }
         } @else {
           <div class="title">Sign in to LLD Studio</div>
           <p class="note">
@@ -71,6 +79,7 @@ import { CloudSyncService } from '../../services/cloud-sync.service';
           @if (auth.error(); as e) {
             <p class="warn">{{ e }}</p>
           }
+          <a class="legal" routerLink="/privacy" (click)="open.set(false)">Privacy policy · Terms</a>
         }
       </div>
     }
@@ -97,6 +106,11 @@ import { CloudSyncService } from '../../services/cloud-sync.service';
     .note { color: #64748b; font-size: 12.5px; line-height: 1.45; margin: 10px 0 12px; }
     .warn { color: #b45309; background: #fffbeb; border-radius: 8px; padding: 8px 10px; font-size: 12.5px; margin: 8px 0; }
     .gbtn { min-height: 44px; display: flex; justify-content: center; }
+    .delete {
+      width: 100%; margin-top: 8px; padding: 6px; background: none; border: none; color: #b91c1c;
+      font-size: 12.5px; &:hover { text-decoration: underline; }
+    }
+    .legal { display: block; margin-top: 10px; text-align: center; font-size: 12px; color: #64748b; }
     .signout, .retry {
       width: 100%; padding: 9px; border-radius: 8px; border: 1px solid #e2e8f0; background: #f8fafc; color: #0f172a;
       font-weight: 600;
@@ -126,6 +140,14 @@ export class AccountComponent {
     effect(() => {
       if (this.auth.user()) this.imgFailed.set(false);
     });
+  }
+
+  protected async deleteAccount() {
+    const ok = confirm(
+      'Delete your LLD Studio account?\n\nThis permanently removes your account and every design saved to it in the cloud. ' +
+        'Designs on this device are kept. This cannot be undone.',
+    );
+    if (ok && (await this.auth.deleteAccount())) this.open.set(false);
   }
 
   protected async signOut() {

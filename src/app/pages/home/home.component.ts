@@ -1,9 +1,10 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, afterNextRender, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { DiagramStore } from '../../services/diagram-store.service';
 import { AuthService } from '../../services/auth.service';
 import { CloudSyncService } from '../../services/cloud-sync.service';
-import { AccountComponent } from '../../components/header/account.component';
+import { SiteNavComponent } from '../../components/site/site-nav.component';
+import { SiteFooterComponent } from '../../components/site/site-footer.component';
 
 interface Feature {
   icon: string;
@@ -13,7 +14,7 @@ interface Feature {
 
 @Component({
   selector: 'app-home',
-  imports: [RouterLink, AccountComponent],
+  imports: [RouterLink, SiteNavComponent, SiteFooterComponent],
   templateUrl: './home.component.html',
   styleUrl: './home.component.scss',
 })
@@ -21,7 +22,15 @@ export class HomeComponent {
   private readonly store = inject(DiagramStore);
   protected readonly auth = inject(AuthService);
   protected readonly sync = inject(CloudSyncService);
-  protected readonly year = new Date().getFullYear();
+
+  /**
+   * The visitor's designs live in this browser, so the section only appears after the
+   * prerendered page has hydrated (the build-time HTML can't know them).
+   */
+  protected readonly mounted = signal(false);
+  constructor() {
+    afterNextRender(() => this.mounted.set(true));
+  }
 
   /** The visitor's designs on this device (and, when signed in, synced ones), newest first. */
   protected readonly designs = computed(() =>

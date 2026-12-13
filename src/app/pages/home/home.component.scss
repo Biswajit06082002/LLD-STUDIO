@@ -16,47 +16,6 @@ a {
   color: inherit;
 }
 
-.nav {
-  position: sticky;
-  top: 0;
-  z-index: 30;
-  display: flex;
-  align-items: center;
-  gap: 24px;
-  padding: calc(12px + env(safe-area-inset-top)) 28px 12px;
-  background: rgba(11, 17, 32, 0.82);
-  backdrop-filter: blur(10px);
-  border-bottom: 1px solid rgba(148, 163, 184, 0.12);
-}
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  white-space: nowrap;
-  font-size: 17px;
-  text-decoration: none;
-  b {
-    color: #a5b4fc;
-  }
-}
-.links {
-  display: flex;
-  gap: 20px;
-  a {
-    color: #94a3b8;
-    text-decoration: none;
-    font-size: 14px;
-    &:hover {
-      color: #e2e8f0;
-    }
-  }
-}
-.nav-right {
-  margin-left: auto;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
 
 .btn {
   white-space: nowrap;
@@ -390,16 +349,6 @@ code {
   }
 }
 
-.foot {
-  display: flex;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding: 22px 28px calc(22px + env(safe-area-inset-bottom));
-  border-top: 1px solid #1e293b;
-  color: #64748b;
-  font-size: 13px;
-}
 
 /* ---------- responsive ---------- */
 @media (max-width: 900px) {
@@ -416,23 +365,10 @@ code {
   }
 }
 
-@media (max-width: 340px) {
-  .brand span {
-    display: none;
-  }
-}
 
 @media (max-width: 640px) {
   :host {
     font-size: 14.5px;
-  }
-  .nav {
-    padding-left: 16px;
-    padding-right: 16px;
-    gap: 12px;
-  }
-  .links {
-    display: none;
   }
   main {
     padding: 0 18px;
@@ -459,9 +395,5 @@ code {
   .design-grid {
     grid-template-columns: 1fr 1fr;
     gap: 10px;
-  }
-  .foot {
-    padding-left: 18px;
-    padding-right: 18px;
   }
 }

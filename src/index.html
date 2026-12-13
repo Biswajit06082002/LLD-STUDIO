@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>LLD Studio – Class Diagram Playground</title>
+    <title>LLD Studio – Practice Low Level Design with UML class diagrams</title>
     <base href="/" />
     <meta
       name="viewport"
@@ -10,7 +10,7 @@
     />
     <meta
       name="description"
-      content="Free online UML class diagram playground to practice Low Level Design (LLD) on desktop and mobile."
+      content="Free online UML class diagram tool for Low Level Design (LLD) interview practice. Draw classes, interfaces and relationships, generate Java, Python or TypeScript code, and practise on your phone or laptop."
     />
     <meta name="theme-color" content="#0b1120" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -18,6 +18,31 @@
     <link rel="icon" type="image/x-icon" href="favicon.ico" />
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="apple-touch-icon" href="icons/icon-192x192.png" />
+    <meta name="application-name" content="LLD Studio" />
+    <meta name="apple-mobile-web-app-title" content="LLD Studio" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "LLD Studio",
+        "url": "https://lld-studio-sable.vercel.app/",
+        "image": "https://lld-studio-sable.vercel.app/og-image.png",
+        "description": "Free online UML class diagram tool for Low Level Design (LLD) interview practice: classes, interfaces, enums, all six UML relationships, and Java, Python or TypeScript code generation.",
+        "applicationCategory": "DeveloperApplication",
+        "operatingSystem": "Any (web browser)",
+        "browserRequirements": "Requires JavaScript",
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "featureList": [
+          "UML class diagrams with classes, abstract classes, interfaces and enums",
+          "Association, inheritance, implementation, dependency, aggregation and composition",
+          "Java, Python and TypeScript code generation",
+          "Interview practice timer",
+          "Works on mobile and offline",
+          "Cloud sync with Google sign-in"
+        ]
+      }
+    </script>
   </head>
   <body>
     <app-root></app-root>

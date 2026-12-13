@@ -1,4 +1,5 @@
-import { Injectable, effect, inject, signal, untracked } from '@angular/core';
+import { Injectable, PLATFORM_ID, effect, inject, signal, untracked } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
 import { Diagram } from '../models/diagram.model';
 import { AuthService } from './auth.service';
 import { DiagramStore } from './diagram-store.service';
@@ -44,6 +45,8 @@ export class CloudSyncService {
   private again = false;
 
   constructor() {
+    if (!isPlatformBrowser(inject(PLATFORM_ID))) return; // prerendering: no sync
+
     effect(() => {
       const user = this.auth.user();
       untracked(() => (user ? this.start(user.id) : this.stop()));

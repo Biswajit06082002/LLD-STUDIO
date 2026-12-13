@@ -1,21 +1,4 @@
-<header class="nav">
-  <a class="brand" routerLink="/">
-    <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
-      <rect x="2" y="3" width="9" height="8" rx="2" fill="#818cf8" />
-      <rect x="13" y="13" width="9" height="8" rx="2" fill="#34d399" />
-      <path d="M6.5 11v5.5H13" fill="none" stroke="#cbd5e1" stroke-width="1.6" />
-    </svg>
-    <span>LLD <b>Studio</b></span>
-  </a>
-  <nav class="links">
-    <a href="#features">Features</a>
-    <a href="#problems">Practice problems</a>
-  </nav>
-  <div class="nav-right">
-    <app-account />
-    <a class="btn primary small" routerLink="/app">Open editor</a>
-  </div>
-</header>
+<app-site-nav />
 
 <main>
   <section class="hero">
@@ -90,7 +73,7 @@
     </figure>
   </section>
 
-  @if (designs().length) {
+  @if (mounted() && designs().length) {
     <section class="mine" aria-labelledby="mine-h">
       <div class="section-head">
         <h2 id="mine-h">Continue where you left off</h2>
@@ -172,7 +155,4 @@
   </section>
 </main>
 
-<footer class="foot">
-  <span>© {{ year }} LLD Studio</span>
-  <span>Made for people preparing for system design interviews.</span>
-</footer>
+<app-site-footer />

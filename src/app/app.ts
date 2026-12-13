@@ -1,5 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { Router, RouterOutlet } from '@angular/router';
+import { SeoService } from './services/seo.service';
 import { SwUpdate } from '@angular/service-worker';
 import { filter } from 'rxjs';
 import { CloudSyncService } from './services/cloud-sync.service';
@@ -36,6 +37,7 @@ export class App {
   protected readonly updateReady = signal(false);
 
   constructor() {
+    inject(SeoService).init(inject(Router));
     const sw = inject(SwUpdate);
     if (sw.isEnabled) {
       sw.versionUpdates

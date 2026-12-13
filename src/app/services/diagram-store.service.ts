@@ -1,4 +1,5 @@
-import { Injectable, computed, effect, signal } from '@angular/core';
+import { Injectable, PLATFORM_ID, computed, effect, inject, signal } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
 import {
   ClassKind,
   ClassNode,
@@ -76,6 +77,7 @@ export class DiagramStore {
 
   constructor() {
     this.load();
+    if (!isPlatformBrowser(inject(PLATFORM_ID))) return; // prerendering: nothing to persist
     let timer: ReturnType<typeof setTimeout> | undefined;
     effect(() => {
       const state: PersistedState = { diagrams: this._diagrams(), activeId: this._activeId() };
