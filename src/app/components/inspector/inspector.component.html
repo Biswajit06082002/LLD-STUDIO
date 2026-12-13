@@ -1,0 +1,201 @@
+<div class="sheet-grab" (click)="ui.toggleSheetSize()" title="Expand / collapse">
+  <span></span>
+</div>
+<button class="sheet-close" (click)="closePanel()" aria-label="Close panel">✕</button>
+
+@if (node(); as n) {
+  <div class="panel-head">
+    <span class="eyebrow">{{ KIND_LABELS[n.kind] }}</span>
+    <div class="head-actions">
+      <button class="connect-btn" title="Connect this class to another one" (click)="ui.startConnect(n.id)">
+        Connect →
+      </button>
+      <button class="icon-btn" title="Duplicate (Ctrl+D)" (click)="store.duplicateNode(n.id)">⧉</button>
+      <button class="icon-btn danger" title="Delete (Del)" (click)="store.deleteNode(n.id)">🗑</button>
+    </div>
+  </div>
+
+  <section class="block">
+    <label class="lbl">Name</label>
+    <input #nameInput class="inp name-inp" [value]="n.name" (input)="rename(n, nameInput.value)"
+      (keydown.enter)="nameInput.blur()" spellcheck="false" />
+
+    <label class="lbl">Type</label>
+    <div class="seg">
+      @for (k of kinds; track k) {
+        <button [class.active]="n.kind === k" (click)="setKind(n, k)">
+          <span class="sw" [style.background]="kindColor(k)"></span>{{ KIND_LABELS[k] }}
+        </button>
+      }
+    </div>
+
+    <label class="lbl">Header color</label>
+    <div class="swatches">
+      @for (c of swatches; track c) {
+        <button class="swatch" [class.active]="(n.color || '') === c" [style.background]="c || kindColor(n.kind)"
+          [title]="c ? c : 'Default'" (click)="setColor(n, c)"></button>
+      }
+    </div>
+  </section>
+
+  <!-- Enum values -->
+  @if (n.kind === 'enum') {
+    <section class="block">
+      <div class="sec-head">
+        <span>Enum constants</span>
+      </div>
+      <textarea #vals class="inp mono" rows="4" [value]="bulkText(n, 'values')" (change)="commitBulk(n, 'values', vals.value)"
+        placeholder="ONE per line, e.g.&#10;CAR&#10;BIKE" spellcheck="false"></textarea>
+    </section>
+  }
+
+  <!-- Attributes / Methods -->
+  @for (section of n.kind === 'enum' ? ['methods'] : ['attributes', 'methods']; track section) {
+    @let sec = $any(section);
+    @let list = sec === 'attributes' ? n.attributes : n.methods;
+    <section class="block">
+      <div class="sec-head">
+        <span>{{ sec === 'attributes' ? 'Attributes' : 'Methods' }} <em>{{ list.length }}</em></span>
+        <button class="link-btn" (click)="toggleBulk(sec)">{{ bulk()[sec === 'attributes' ? 'attributes' : 'methods'] ? 'Rows' : 'Edit as text' }}</button>
+      </div>
+
+      @if (bulk()[sec === 'attributes' ? 'attributes' : 'methods']) {
+        <textarea #bulkTa class="inp mono" rows="6" [value]="bulkText(n, sec)" (change)="commitBulk(n, sec, bulkTa.value)"
+          spellcheck="false"
+          [placeholder]="sec === 'attributes' ? attrPlaceholder : methodPlaceholder"></textarea>
+        <div class="hint">One per line. Applied when you click outside.</div>
+      } @else {
+        <ul class="members">
+          @for (m of list; track m.id; let i = $index, first = $first, last = $last) {
+            <li class="member">
+              <button class="vis" [attr.data-vis]="m.visibility" [title]="visName(m.visibility) + ' — click to change'"
+                (click)="cycleVis(n, sec, m)">{{ m.visibility }}</button>
+              <input #mi class="inp mono member-inp" [value]="editText(m, sec)" spellcheck="false"
+                (change)="commitMember(n, sec, m, mi.value)" (keydown.enter)="mi.blur()" />
+              <button class="flag" [class.on]="m.isStatic" title="static (underlined)" (click)="toggle(n, sec, m, 'isStatic')">S</button>
+              @if (sec === 'methods' && (n.kind === 'abstract' || n.kind === 'class')) {
+                <button class="flag" [class.on]="m.isAbstract" title="abstract (italic)" (click)="toggle(n, sec, m, 'isAbstract')">A</button>
+              }
+              <span class="row-tools">
+                <button class="mini" [disabled]="first" title="Move up" (click)="moveMember(n, sec, i, -1)">↑</button>
+                <button class="mini" [disabled]="last" title="Move down" (click)="moveMember(n, sec, i, 1)">↓</button>
+                <button class="mini danger" title="Remove" (click)="removeMember(n, sec, m)">✕</button>
+              </span>
+            </li>
+          }
+        </ul>
+        <input #addInp class="inp mono add-inp" spellcheck="false"
+          [placeholder]="sec === 'attributes' ? '+ add: - name: String   ⏎' : '+ add: getTotal(): double   ⏎'"
+          (keydown.enter)="addMember(n, sec, addInp)" />
+      }
+    </section>
+  }
+
+  @if (relationsOf(n).length) {
+    <section class="block">
+      <div class="sec-head"><span>Relationships <em>{{ relationsOf(n).length }}</em></span></div>
+      <ul class="rel-list">
+        @for (r of relationsOf(n); track r.id) {
+          <li (click)="store.selection.set({ kind: 'relation', id: r.id })">
+            <span class="rel-type">{{ relTypeLabel(r.type) }}</span>
+            {{ store.nodeName(r.sourceId) }} → {{ store.nodeName(r.targetId) }}
+          </li>
+        }
+      </ul>
+    </section>
+  }
+
+  <div class="syntax-help">
+    <b>Syntax:</b> <code>- name: Type</code>, <code>+ method(a: int): void</code>.
+    Prefix <code>static</code> / <code>abstract</code>. Visibility: <code>+</code> public, <code>-</code> private,
+    <code>#</code> protected, <code>~</code> package.
+  </div>
+} @else if (relation(); as r) {
+  <div class="panel-head">
+    <span class="eyebrow">Relationship</span>
+    <div class="head-actions">
+      <button class="icon-btn" title="Reverse direction" (click)="store.reverseRelation(r.id)">⇄</button>
+      <button class="icon-btn danger" title="Delete (Del)" (click)="store.deleteRelation(r.id)">🗑</button>
+    </div>
+  </div>
+
+  <section class="block">
+    <div class="rel-ends">
+      <button class="end" (click)="selectNode(r.sourceId)">{{ store.nodeName(r.sourceId) }}</button>
+      <span class="arrow">→</span>
+      <button class="end" (click)="selectNode(r.targetId)">{{ store.nodeName(r.targetId) }}</button>
+    </div>
+    <div class="rel-hint">{{ relHint(r) }}</div>
+
+    <label class="lbl">Type</label>
+    <div class="type-grid">
+      @for (t of RELATION_TYPES; track t.type) {
+        <button [class.active]="r.type === t.type" [title]="t.hint" (click)="setRelType(r, t.type)">{{ t.label }}</button>
+      }
+    </div>
+  </section>
+
+  <section class="block">
+    <label class="lbl">Label <span class="muted">(role / verb, e.g. "parks")</span></label>
+    <input #lab class="inp" [value]="r.label" (input)="setRelField(r, 'label', lab.value)" spellcheck="false" />
+
+    <div class="mult-row">
+      <div>
+        <label class="lbl">{{ store.nodeName(r.sourceId) }} end</label>
+        <input #sm class="inp" [value]="r.sourceMult" list="mults" placeholder="e.g. 1"
+          (input)="setRelField(r, 'sourceMult', sm.value)" />
+        <div class="chips">
+          @for (o of multOptions; track o) {
+            <button [class.active]="r.sourceMult === o" (click)="setRelField(r, 'sourceMult', r.sourceMult === o ? '' : o)">{{ o }}</button>
+          }
+        </div>
+      </div>
+      <div>
+        <label class="lbl">{{ store.nodeName(r.targetId) }} end</label>
+        <input #tm class="inp" [value]="r.targetMult" list="mults" placeholder="e.g. *"
+          (input)="setRelField(r, 'targetMult', tm.value)" />
+        <div class="chips">
+          @for (o of multOptions; track o) {
+            <button [class.active]="r.targetMult === o" (click)="setRelField(r, 'targetMult', r.targetMult === o ? '' : o)">{{ o }}</button>
+          }
+        </div>
+      </div>
+    </div>
+    <datalist id="mults">
+      @for (o of multOptions; track o) {
+        <option [value]="o"></option>
+      }
+    </datalist>
+  </section>
+} @else {
+  <div class="panel-head">
+    <span class="eyebrow">Design</span>
+  </div>
+  <section class="block">
+    <label class="lbl">Name</label>
+    <input #dn class="inp name-inp" [value]="diagram().name" (input)="store.renameDiagram(dn.value)" />
+    <div class="stats">
+      <div><b>{{ stats().classes }}</b><span>classes</span></div>
+      <div><b>{{ stats().relations }}</b><span>relations</span></div>
+      <div><b>{{ stats().members }}</b><span>members</span></div>
+    </div>
+  </section>
+  <section class="block grow">
+    <label class="lbl">Requirements &amp; notes</label>
+    <textarea #notes class="inp notes" [value]="diagram().notes" (input)="store.setNotes(notes.value)"
+      placeholder="Write functional requirements, entities, patterns you plan to use, edge cases…"></textarea>
+  </section>
+  <section class="block shortcuts">
+    <div class="sec-head"><span>Shortcuts</span></div>
+    <dl>
+      <dt>Double-click canvas</dt><dd>New class</dd>
+      <dt>Drag a ○ handle</dt><dd>Connect (drop on empty space = new class)</dd>
+      <dt>Del / Backspace</dt><dd>Delete selected</dd>
+      <dt>Ctrl + D</dt><dd>Duplicate class</dd>
+      <dt>Ctrl + Z / Ctrl + Y</dt><dd>Undo / redo</dd>
+      <dt>N / I / A / E</dt><dd>New class / interface / abstract / enum</dd>
+      <dt>1 – 6</dt><dd>Pick connector style</dd>
+      <dt>F</dt><dd>Fit to screen</dd>
+    </dl>
+  </section>
+}

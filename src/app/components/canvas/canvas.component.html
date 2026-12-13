@@ -1,0 +1,177 @@
+<svg
+  #svg
+  class="canvas"
+  [class.panning]="panning()"
+  [class.connecting]="!!connectPreview()"
+  (pointerdown)="onBgDown($event)"
+  (pointermove)="onMove($event)"
+  (pointerup)="onUp($event)"
+  (pointercancel)="onUp($event)"
+  (dblclick)="onBgDblClick($event)"
+  (contextmenu)="$event.preventDefault()"
+  (dragover)="onDragOver($event)"
+  (drop)="onDrop($event)"
+>
+  <defs>
+    <pattern
+      id="grid-dots"
+      width="20"
+      height="20"
+      patternUnits="userSpaceOnUse"
+      [attr.patternTransform]="'translate(' + vp().x + ',' + vp().y + ') scale(' + vp().zoom + ')'"
+    >
+      <circle cx="1" cy="1" r="1" fill="#cbd5e1" />
+    </pattern>
+
+    @for (c of [{ s: '', col: '#475569' }, { s: '-sel', col: '#6366f1' }]; track c.s) {
+      <marker [attr.id]="'m-arrow' + c.s" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="14" markerHeight="14"
+        markerUnits="userSpaceOnUse" orient="auto">
+        <path d="M1,1 L13,7 L1,13" fill="none" [attr.stroke]="c.col" stroke-width="1.6" stroke-linejoin="round" />
+      </marker>
+      <marker [attr.id]="'m-triangle' + c.s" viewBox="0 0 18 18" refX="17" refY="9" markerWidth="18" markerHeight="18"
+        markerUnits="userSpaceOnUse" orient="auto">
+        <path d="M1,1 L17,9 L1,17 Z" fill="#ffffff" [attr.stroke]="c.col" stroke-width="1.6" stroke-linejoin="round" />
+      </marker>
+      <marker [attr.id]="'m-diamond' + c.s" viewBox="0 0 22 14" refX="21" refY="7" markerWidth="22" markerHeight="14"
+        markerUnits="userSpaceOnUse" orient="auto">
+        <path d="M1,7 L11,1 L21,7 L11,13 Z" fill="#ffffff" [attr.stroke]="c.col" stroke-width="1.5" stroke-linejoin="round" />
+      </marker>
+      <marker [attr.id]="'m-diamond-filled' + c.s" viewBox="0 0 22 14" refX="21" refY="7" markerWidth="22" markerHeight="14"
+        markerUnits="userSpaceOnUse" orient="auto">
+        <path d="M1,7 L11,1 L21,7 L11,13 Z" [attr.fill]="c.col" [attr.stroke]="c.col" stroke-width="1.5" stroke-linejoin="round" />
+      </marker>
+    }
+  </defs>
+
+  <rect class="ui-only grid" x="0" y="0" width="100%" height="100%" fill="url(#grid-dots)" />
+
+  <g class="world" [attr.transform]="'translate(' + vp().x + ',' + vp().y + ') scale(' + vp().zoom + ')'">
+    <!-- Relations -->
+    <g class="edges">
+      @for (e of edges(); track e.id) {
+        @let sel = isSelected('relation', e.id);
+        <g class="edge" [class.selected]="sel">
+          <path
+            [attr.d]="e.d"
+            fill="none"
+            [attr.stroke]="sel ? '#6366f1' : '#475569'"
+            [attr.stroke-width]="sel ? 2 : 1.5"
+            [attr.stroke-dasharray]="e.dashed ? '7 5' : null"
+            [attr.marker-end]="markerId(e.marker, e.rel)"
+          />
+          <path class="ui-only edge-hit" [attr.d]="e.d" fill="none" stroke="transparent" [attr.stroke-width]="ui.isTouch() ? 26 : 14"
+            (pointerdown)="onEdgeDown($event, e.rel)" (dblclick)="$event.stopPropagation()" />
+          @if (e.rel.sourceMult && e.srcLabel) {
+            <text class="edge-label" [attr.x]="e.srcLabel.x" [attr.y]="e.srcLabel.y" text-anchor="middle"
+              [attr.font-family]="FONT" font-size="12" fill="#334155" stroke="#ffffff" stroke-width="4"
+              paint-order="stroke">{{ e.rel.sourceMult }}</text>
+          }
+          @if (e.rel.targetMult && e.tgtLabel) {
+            <text class="edge-label" [attr.x]="e.tgtLabel.x" [attr.y]="e.tgtLabel.y" text-anchor="middle"
+              [attr.font-family]="FONT" font-size="12" fill="#334155" stroke="#ffffff" stroke-width="4"
+              paint-order="stroke">{{ e.rel.targetMult }}</text>
+          }
+          @if (e.rel.label) {
+            <text class="edge-label" [attr.x]="e.midLabel.x" [attr.y]="e.midLabel.y" text-anchor="middle"
+              [attr.font-family]="FONT" font-size="12" font-style="italic" fill="#4338ca" stroke="#ffffff"
+              stroke-width="4" paint-order="stroke">{{ e.rel.label }}</text>
+          }
+        </g>
+      }
+    </g>
+
+    <!-- Classes -->
+    <g class="nodes">
+      @for (n of diagram().nodes; track n.id) {
+        @let l = layouts().get(n.id)!;
+        @let sel = isSelected('node', n.id);
+        @let st = stereotype(n);
+        <g
+          class="node"
+          [class.selected]="sel"
+          [class.drop-target]="connectPreview()?.targetId === n.id"
+          [class.connect-source]="ui.connectFrom() === n.id"
+          [attr.transform]="'translate(' + n.x + ',' + n.y + ')'"
+          (pointerdown)="onNodeDown($event, n)"
+          (pointerenter)="hoverNodeId.set(n.id)"
+          (pointerleave)="hoverNodeId.set(null)"
+          (dblclick)="onNodeDblClick($event, n)"
+        >
+          <rect class="ui-only node-glow" x="-4" y="-4" [attr.width]="l.w + 8" [attr.height]="l.h + 8" rx="10" />
+          <rect class="node-box" [attr.width]="l.w" [attr.height]="l.h" rx="7" fill="#ffffff"
+            [attr.stroke]="sel ? '#6366f1' : '#94a3b8'" [attr.stroke-width]="sel ? 2 : 1.2" />
+          <path [attr.d]="headerPath(l.w, l.headerH)" [attr.fill]="headerColor(n)" />
+          <line x1="0" [attr.y1]="l.headerH" [attr.x2]="l.w" [attr.y2]="l.headerH" stroke="#cbd5e1" />
+          <line x1="0" [attr.y1]="l.sec2Y" [attr.x2]="l.w" [attr.y2]="l.sec2Y" stroke="#cbd5e1" />
+          <rect class="node-box-outline" [attr.width]="l.w" [attr.height]="l.h" rx="7" fill="none"
+            [attr.stroke]="sel ? '#6366f1' : '#94a3b8'" [attr.stroke-width]="sel ? 2 : 1.2" />
+
+          @if (st) {
+            <text [attr.x]="l.w / 2" y="17" text-anchor="middle" [attr.font-family]="FONT" font-size="10.5"
+              fill="#64748b">{{ st }}</text>
+          }
+          <text [attr.x]="l.w / 2" [attr.y]="st ? 36 : 22" text-anchor="middle" [attr.font-family]="FONT"
+            font-size="14" font-weight="700" fill="#0f172a"
+            [attr.font-style]="n.kind === 'abstract' ? 'italic' : null">{{ n.name }}</text>
+
+          @for (line of l.sec1Lines; track $index) {
+            <text x="12" [attr.y]="l.sec1Y + PAD + LINE_H * $index + 14" [attr.font-family]="FONT" font-size="12.5"
+              fill="#1e293b" [attr.text-decoration]="line.isStatic ? 'underline' : null">{{ line.text }}</text>
+          }
+          @for (line of l.sec2Lines; track $index) {
+            <text x="12" [attr.y]="l.sec2Y + PAD + LINE_H * $index + 14" [attr.font-family]="FONT" font-size="12.5"
+              fill="#1e293b" [attr.text-decoration]="line.isStatic ? 'underline' : null"
+              [attr.font-style]="line.isAbstract ? 'italic' : null">{{ line.text }}</text>
+          }
+
+          <!-- connection handles -->
+          <g class="ui-only handles">
+            @for (h of [{ x: l.w / 2, y: 0 }, { x: l.w, y: l.h / 2 }, { x: l.w / 2, y: l.h }, { x: 0, y: l.h / 2 }]; track $index) {
+              <circle class="handle" [attr.cx]="h.x" [attr.cy]="h.y" [attr.r]="ui.isTouch() ? 10 : 6" (pointerdown)="onHandleDown($event, n)">
+                <title>Drag to connect</title>
+              </circle>
+            }
+          </g>
+        </g>
+      }
+    </g>
+
+    @if (connectPreview(); as cp) {
+      <line class="ui-only connect-preview" [attr.x1]="cp.from.x" [attr.y1]="cp.from.y" [attr.x2]="cp.to.x"
+        [attr.y2]="cp.to.y" stroke="#6366f1" stroke-width="2" stroke-dasharray="6 4" />
+    }
+  </g>
+</svg>
+
+@if (!diagram().nodes.length) {
+  <div class="empty-hint">
+    <div class="empty-title">Start sketching your design</div>
+    @if (ui.isTouch()) {
+      <div>Tap <b>+ Class</b> or <b>double-tap</b> the canvas to add a class.</div>
+      <div>Select a class and tap <b>Connect</b>, then tap another class to link them.</div>
+      <div>Pinch to zoom, drag with one finger to move around.</div>
+    } @else {
+      <div>Click <b>+ Class</b>, drag a shape from the left, or <b>double-click</b> anywhere on the canvas.</div>
+      <div>Hover a class and drag one of its <span class="dot"></span> handles onto another class to connect them.</div>
+    }
+  </div>
+}
+
+@if (ui.connectFrom(); as from) {
+  <div class="connect-banner">
+    <span>Tap a class to connect <b>{{ store.nodeName(from) }}</b> → … <em>({{ store.connectorType() }})</em></span>
+    <button (click)="ui.cancelConnect()">Cancel</button>
+  </div>
+}
+
+<div class="zoom-ctrl">
+  <button title="Zoom in" (click)="store.zoomBy(1.2)">+</button>
+  <button class="pct" title="Fit to screen" (click)="store.fitView()">{{ (vp().zoom * 100).toFixed(0) }}%</button>
+  <button title="Zoom out" (click)="store.zoomBy(1 / 1.2)">−</button>
+  <button class="fit" title="Fit all classes" (click)="store.fitView()">
+    <svg viewBox="0 0 16 16" width="14" height="14"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4" fill="none"
+        stroke="currentColor" stroke-width="1.6" /></svg>
+  </button>
+</div>
+
+<div class="canvas-help">Drag empty space: pan • Scroll: zoom • Double-click: new class • Del: delete • Ctrl+Z / Ctrl+Y</div>
