@@ -31,6 +31,5 @@
       "destination": "/index.csr.html"
     }
   ],
-  "cleanUrls": true,
   "trailingSlash": false
 }
